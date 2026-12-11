@@ -165,6 +165,18 @@ export default function Navbar() {
     }, 150);
   };
 
+  const handleHomeClick = () => {
+    setActiveDropdown(null);
+    setMobileMenuOpen(false);
+    if (isHomePage) {
+      if (window.__lenis) {
+        window.__lenis.scrollTo(0, { duration: 1.0 });
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+  };
+
   // Navigation Data Structure with exact application routes and pre-filtering
   const navData = {
     products: [
@@ -264,8 +276,19 @@ export default function Navbar() {
             </Link>
 
             {/* 2. Desktop Main Navigation Links */}
-            <div className="hidden lg:flex items-center gap-3.5 xl:gap-5 2xl:gap-6 text-[13px] xl:text-[13.5px] font-medium text-gray-700">
+            <div className="hidden lg:flex items-center gap-2.5 xl:gap-4 2xl:gap-6 text-[13px] xl:text-[13.5px] font-medium text-gray-700">
               
+              {/* Home Link */}
+              <div className="relative py-2">
+                <Link
+                  to="/"
+                  onClick={handleHomeClick}
+                  className={`flex items-center whitespace-nowrap hover:text-black transition-colors cursor-pointer py-1 ${isHomePage ? "text-red-600 font-semibold" : ""}`}
+                >
+                  <span>Home</span>
+                </Link>
+              </div>
+
               {/* Products Dropdown */}
               <div
                 className="relative group py-2"
@@ -274,7 +297,8 @@ export default function Navbar() {
               >
                 <Link
                   to="/products"
-                  className={`flex items-center gap-1.5 hover:text-black transition-colors cursor-pointer py-1 ${activeDropdown === "products" ? "text-red-600 font-semibold" : ""}`}
+                  onClick={() => setActiveDropdown(null)}
+                  className={`flex items-center gap-1.5 whitespace-nowrap hover:text-black transition-colors cursor-pointer py-1 ${activeDropdown === "products" ? "text-red-600 font-semibold" : ""}`}
                 >
                   <span>Products</span>
                   <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${activeDropdown === "products" ? "rotate-180 text-red-600" : "text-gray-400 group-hover:text-gray-700"}`} />
@@ -338,7 +362,7 @@ export default function Navbar() {
                 <Link 
                   to="/procurement-solutions"
                   onClick={() => setActiveDropdown(null)}
-                  className={`flex items-center gap-1.5 hover:text-black transition-colors cursor-pointer py-1 ${activeDropdown === "solutions" ? "text-red-600 font-semibold" : ""}`}
+                  className={`flex items-center gap-1.5 whitespace-nowrap hover:text-black transition-colors cursor-pointer py-1 ${activeDropdown === "solutions" ? "text-red-600 font-semibold" : ""}`}
                 >
                   <span>Procurement Solutions</span>
                   <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${activeDropdown === "solutions" ? "rotate-180 text-red-600" : "text-gray-400 group-hover:text-gray-700"}`} />
@@ -428,7 +452,7 @@ export default function Navbar() {
                     navigate("/services");
                     setActiveDropdown(null);
                   }}
-                  className={`flex items-center gap-1.5 hover:text-black transition-colors cursor-pointer py-1 ${activeDropdown === "services" ? "text-red-600 font-semibold" : ""}`}
+                  className={`flex items-center gap-1.5 whitespace-nowrap hover:text-black transition-colors cursor-pointer py-1 ${activeDropdown === "services" ? "text-red-600 font-semibold" : ""}`}
                 >
                   <span>Services</span>
                   <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${activeDropdown === "services" ? "rotate-180 text-red-600" : "text-gray-400 group-hover:text-gray-700"}`} />
@@ -493,7 +517,7 @@ export default function Navbar() {
                 onMouseLeave={handleMouseLeave}
               >
                 <button 
-                  className={`flex items-center gap-1.5 hover:text-black transition-colors cursor-pointer py-1 ${activeDropdown === "industries" ? "text-red-600 font-semibold" : ""}`}
+                  className={`flex items-center gap-1.5 whitespace-nowrap hover:text-black transition-colors cursor-pointer py-1 ${activeDropdown === "industries" ? "text-red-600 font-semibold" : ""}`}
                 >
                   <span>Industries</span>
                   <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${activeDropdown === "industries" ? "rotate-180 text-red-600" : "text-gray-400 group-hover:text-gray-700"}`} />
@@ -548,7 +572,7 @@ export default function Navbar() {
               >
                 <Link
                   to="/blog"
-                  className={`flex items-center gap-1.5 hover:text-black transition-colors cursor-pointer py-1 ${activeDropdown === "resources" ? "text-red-600 font-semibold" : ""}`}
+                  className={`flex items-center gap-1.5 whitespace-nowrap hover:text-black transition-colors cursor-pointer py-1 ${activeDropdown === "resources" ? "text-red-600 font-semibold" : ""}`}
                 >
                   <span>Resources</span>
                   <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${activeDropdown === "resources" ? "rotate-180 text-red-600" : "text-gray-400 group-hover:text-gray-700"}`} />
@@ -599,7 +623,7 @@ export default function Navbar() {
               >
                 <Link
                   to="/about"
-                  className={`flex items-center gap-1.5 hover:text-black transition-colors cursor-pointer py-1 ${activeDropdown === "company" ? "text-red-600 font-semibold" : ""}`}
+                  className={`flex items-center gap-1.5 whitespace-nowrap hover:text-black transition-colors cursor-pointer py-1 ${activeDropdown === "company" ? "text-red-600 font-semibold" : ""}`}
                 >
                   <span>Company</span>
                   <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${activeDropdown === "company" ? "rotate-180 text-red-600" : "text-gray-400 group-hover:text-gray-700"}`} />
@@ -795,6 +819,17 @@ export default function Navbar() {
             {/* Accordion Navigation Groups */}
             <div className="space-y-1 divide-y divide-gray-100 text-sm font-medium text-gray-800 border-t border-gray-100 pt-2">
               
+              {/* Home Mobile */}
+              <div className="pt-2">
+                <Link
+                  to="/"
+                  onClick={handleHomeClick}
+                  className={`w-full flex items-center justify-between py-2 cursor-pointer text-left font-semibold transition-colors ${isHomePage ? "text-red-600" : "text-gray-900 hover:text-red-600"}`}
+                >
+                  <span>Home</span>
+                </Link>
+              </div>
+
               {/* Products Mobile */}
               <div className="pt-2">
                 <button

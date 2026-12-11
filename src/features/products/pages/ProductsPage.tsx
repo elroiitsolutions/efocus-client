@@ -1,16 +1,115 @@
 import { useState, useEffect } from "react"
-import { useSearchParams } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { useProducts } from "../hooks/useProducts"
 import { useBrands } from "../hooks/useBrands"
 import { useFamilies } from "../hooks/useFamilies"
 import { useContextualFilters } from "../hooks/useContextualFilters"
-import { useNavigationTree } from "@/hooks/use-categories"
+import { useNavigationTree, useCategories } from "@/hooks/use-categories"
 import { ProductCard } from "../components/ProductCard"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion"
 import { Checkbox } from "@/components/ui/checkbox"
+import { NexBadge } from "@/components/ui/NexIcons"
 import { cn, slugify } from "@/lib/utils"
-import { Layers, SlidersHorizontal, Search, ChevronDown } from "lucide-react"
+import {
+  Layers,
+  SlidersHorizontal,
+  Search,
+  ChevronDown,
+  ArrowLeft,
+  ArrowRight,
+  Cpu,
+  Cable,
+  Zap,
+  Gauge,
+  Radio,
+  Wrench,
+  Monitor,
+  Tag,
+} from "lucide-react"
+
+function getCategoryVisuals(name: string) {
+  const lower = name.toLowerCase()
+  if (lower.includes("smt") || lower.includes("rework")) {
+    return {
+      image: "/images/products/smt/quick-203h-station.webp",
+      bgClass: "bg-white",
+      imageClass: "scale-[1.35] group-hover:scale-[1.42]",
+      icon: Cpu,
+      fallbackDesc: "Pick & place, reflow ovens, stencil printers & rework stations",
+    }
+  }
+  if (lower.includes("cable") || lower.includes("connect")) {
+    return {
+      image: "/images/cat_cables_white.png",
+      bgClass: "bg-white",
+      imageClass: "scale-[1.35] group-hover:scale-[1.42]",
+      icon: Cable,
+      fallbackDesc: "Industrial wire harnesses, RF jumpers & high-speed connectors",
+    }
+  }
+  if (lower.includes("power") || lower.includes("elect")) {
+    return {
+      image: "/images/products/power/chroma-62012p-40-120-dc-power-supply.jpg",
+      bgClass: "bg-white",
+      imageClass: "scale-100 group-hover:scale-105",
+      icon: Zap,
+      fallbackDesc: "Programmable DC sources, electronic loads & power supplies",
+    }
+  }
+  if (lower.includes("test") || lower.includes("measur")) {
+    return {
+      image: "/images/cat_test_1785994197761.png",
+      bgClass: "bg-white",
+      imageClass: "scale-100 group-hover:scale-105",
+      icon: Gauge,
+      fallbackDesc: "Digital oscilloscopes, spectrum analyzers & precision multimeters",
+    }
+  }
+  if (lower.includes("esd") || lower.includes("rf")) {
+    return {
+      image: "/images/cat_rf_white.png",
+      bgClass: "bg-white",
+      imageClass: "scale-[1.22] group-hover:scale-[1.28] translate-y-1.5",
+      icon: Radio,
+      fallbackDesc: "Cleanroom static protection, shielding & RF enclosures",
+    }
+  }
+  if (lower.includes("tool") || lower.includes("mro")) {
+    return {
+      image: "/images/cat_tools_white.png",
+      bgClass: "bg-white",
+      imageClass: "scale-[1.28] group-hover:scale-[1.35]",
+      icon: Wrench,
+      fallbackDesc: "Precision torque drivers, crimpers & maintenance consumables",
+    }
+  }
+  if (lower.includes("it") || lower.includes("workstation") || lower.includes("hardware")) {
+    return {
+      image: "/images/products/it_hardware/lenovo-thinkstation-p340.webp",
+      bgClass: "bg-white",
+      imageClass: "scale-[1.32] group-hover:scale-[1.38]",
+      icon: Monitor,
+      fallbackDesc: "Ergonomic ESD workbenches, servers & rugged edge computing",
+    }
+  }
+  if (lower.includes("label") || lower.includes("ident")) {
+    return {
+      image: "/images/products/labelling/barcode-labels-roll-100x50.webp",
+      bgClass: "bg-white",
+      imageClass: "scale-[1.35] group-hover:scale-[1.42]",
+      icon: Tag,
+      fallbackDesc: "High-temp polyimide PCB labels & industrial barcode printers",
+    }
+  }
+  return {
+    image: "/images/cat_cables_white.png",
+    bgClass: "bg-white",
+    imageClass: "scale-[1.3] group-hover:scale-[1.36]",
+    icon: Layers,
+    fallbackDesc: "Industrial components and equipment ready for enterprise sourcing",
+  }
+}
 
 // Styled brand badges to replicate real vendor logos
 function BrandBadge({ name }: { name: string }) {
@@ -161,8 +260,21 @@ export default function ProductsPage() {
   // Contextual parameter for dynamic specs & brand filtering
   const pendingFamilyParam = pendingFamilies.join(",")
 
+  // Only list product items once a category, filter, or search query is active;
+  // otherwise show the 8-category directory first.
+  const hasActiveListingQuery = Boolean(
+    activeCategory ||
+      activeSubcategory ||
+      activeFamily ||
+      activeBrand ||
+      activeStockStatus ||
+      activeFilterOptions ||
+      searchQuery.trim()
+  )
+
   // API Queries
-  const { data: navigationTree } = useNavigationTree()
+  const { data: navigationTree, isLoading: isNavLoading } = useNavigationTree()
+  const { data: categoriesList = [], isLoading: isCategoriesLoading } = useCategories()
   const { data: brands = [] } = useBrands({
     category: pendingCats.join(",") || undefined,
     subcategory: pendingSubs.join(",") || undefined,
@@ -215,17 +327,20 @@ export default function ProductsPage() {
   }, [pendingFamilyParam, contextualFilters])
 
   // Filtered Products Query (Executes ONLY with applied filters from URL)
-  const { data, isLoading } = useProducts({
-    category: activeCategory || undefined,
-    subcategory: activeSubcategory || undefined,
-    family: activeFamily || undefined,
-    brand: activeBrand || undefined,
-    stock_status: activeStockStatus || undefined,
-    filter_options: activeFilterOptions || undefined,
-    search: searchQuery || undefined,
-    page,
-    limit,
-  })
+  const { data, isLoading } = useProducts(
+    {
+      category: activeCategory || undefined,
+      subcategory: activeSubcategory || undefined,
+      family: activeFamily || undefined,
+      brand: activeBrand || undefined,
+      stock_status: activeStockStatus || undefined,
+      filter_options: activeFilterOptions || undefined,
+      search: searchQuery || undefined,
+      page,
+      limit,
+    },
+    { enabled: hasActiveListingQuery }
+  )
 
   // Synchronize Lenis dimensions immediately whenever products data finishes loading
   useEffect(() => {
@@ -384,9 +499,179 @@ export default function ProductsPage() {
     f.name.toLowerCase().includes(familySearchTerm.toLowerCase())
   )
 
+  const directoryCategories = (categoriesList.length > 0 ? categoriesList : navigationTree || []).slice(0, 8)
+  const isDirectoryLoading = isCategoriesLoading && isNavLoading && directoryCategories.length === 0
+
+  if (!hasActiveListingQuery) {
+    return (
+      <div className="w-full bg-[#fbfcfd] min-h-screen">
+        <div className="site-container py-6 sm:py-10 lg:py-12">
+          {/* Breadcrumbs */}
+          <div className="flex items-center gap-2 text-xs font-medium text-gray-500 mb-6">
+            <Link to="/" className="hover:text-black transition-colors">
+              Home
+            </Link>
+            <span>/</span>
+            <span className="text-[#c8102e] font-semibold">Products</span>
+          </div>
+
+          {/* Header */}
+          <div className="max-w-3xl mb-8 sm:mb-10">
+            <NexBadge label="8 Industrial Product Lines" />
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#0d0f11] tracking-tight mt-4 mb-3">
+              Explore Our Product Categories
+            </h1>
+            <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
+              Select a category below to browse available equipment, technical specifications, and stocked SKUs.
+            </p>
+          </div>
+
+          {/* 8 Categories Grid */}
+          {isDirectoryLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-2xs flex flex-col"
+                >
+                  <Skeleton className="w-full h-44 bg-gray-100" />
+                  <div className="p-5 space-y-2.5">
+                    <Skeleton className="h-3 w-20 bg-gray-200" />
+                    <Skeleton className="h-5 w-3/4 bg-gray-200" />
+                    <Skeleton className="h-3 w-full bg-gray-100" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+              {directoryCategories.map((cat) => {
+                const visuals = getCategoryVisuals(cat.name)
+                const Icon = visuals.icon
+                const navMatch = navigationTree?.find((n) => n.id === cat.id || slugify(n.name) === slugify(cat.name))
+                const catMeta = categoriesList.find((c) => c.id === cat.id || slugify(c.name) === slugify(cat.name))
+                const subcategories = navMatch?.subcategories || []
+                const productCount = catMeta?.product_count
+                const catSlug = slugify(cat.name)
+
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => updateParams({ category: catSlug, page: null })}
+                    className="group text-left bg-white border border-gray-200/90 hover:border-[#c8102e]/50 rounded-2xl overflow-hidden shadow-2xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between hover:-translate-y-1 cursor-pointer"
+                  >
+                    <div>
+                      <div className={cn("relative h-48 border-b border-gray-100 flex items-center justify-center pt-9 pb-2 px-3 overflow-hidden", visuals.bgClass)}>
+                        <img
+                          src={visuals.image}
+                          alt={cat.name}
+                          className={cn("w-full h-full object-contain transition-transform duration-300", visuals.imageClass)}
+                          loading="lazy"
+                        />
+                        <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 border border-gray-200/80 text-[10px] font-bold text-[#c8102e] uppercase tracking-wider shadow-2xs">
+                          <span>CAT {cat.category_no}</span>
+                        </div>
+                        {productCount !== undefined && (
+                          <span className="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full bg-[#111315]/85 text-white text-[10px] font-semibold">
+                            {productCount} {Number(productCount) === 1 ? "Item" : "Items"}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="p-5">
+                        <div className="flex items-center gap-2.5 mb-2">
+                          <div className="w-8 h-8 rounded-xl bg-gray-100 text-gray-700 group-hover:bg-red-50 group-hover:text-[#c8102e] flex items-center justify-center shrink-0 transition-colors">
+                            <Icon className="w-4 h-4" />
+                          </div>
+                          <h2 className="font-heading text-base font-bold text-[#0d0f11] group-hover:text-[#c8102e] transition-colors leading-snug">
+                            {cat.name}
+                          </h2>
+                        </div>
+
+                        <p className="text-xs text-gray-600 leading-relaxed line-clamp-2 mb-3">
+                          {cat.description || visuals.fallbackDesc}
+                        </p>
+
+                        {subcategories.length > 0 && (
+                          <div className="flex flex-wrap gap-1 pt-2.5 border-t border-gray-100">
+                            {subcategories.slice(0, 3).map((sub) => (
+                              <span
+                                key={sub.id}
+                                className="px-2 py-0.5 rounded-md bg-gray-50 border border-gray-200/80 text-[10px] font-medium text-gray-600"
+                              >
+                                {sub.name}
+                              </span>
+                            ))}
+                            {subcategories.length > 3 && (
+                              <span className="px-2 py-0.5 rounded-md bg-red-50 text-[10px] font-semibold text-[#c8102e]">
+                                +{subcategories.length - 3} more
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="px-5 pb-4 pt-1 flex items-center justify-between text-xs font-bold text-[#c8102e]">
+                      <span>View Products</span>
+                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="w-full bg-white min-h-screen">
       <div className="w-full py-4 sm:py-6 lg:py-8">
+        <div className="site-container mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-gray-100">
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold text-gray-600 hover:text-[#c8102e] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>All 8 Product Categories</span>
+            </button>
+
+            <div className="flex items-center gap-2 text-xs text-gray-500">
+              <Link to="/" className="hover:text-black transition-colors">
+                Home
+              </Link>
+              <span>/</span>
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="hover:text-black transition-colors cursor-pointer"
+              >
+                Products
+              </button>
+              {activeCats.length > 0 && (
+                <>
+                  <span>/</span>
+                  <span className="text-[#c8102e] font-semibold">
+                    {activeCats
+                      .map((c) => {
+                        const found = navigationTree?.find(
+                          (cat) => slugify(cat.name) === c || cat.name === c || isMatchCategory(cat.name, [c])
+                        )
+                        return found?.name || c
+                      })
+                      .join(", ")}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
         <div className="site-container flex flex-col lg:flex-row gap-6 xl:gap-8 items-start">
         
         {/* Mobile Filters Toggle Button */}

@@ -26,11 +26,6 @@ export default function IntegrationSection() {
       className: "h-3.5 sm:h-4.5 md:h-[19px] max-w-[90px] sm:max-w-[105px] md:max-w-[115px]",
     },
     {
-      name: "Keysight",
-      logo: "/images/brands/keysight.webp",
-      className: "h-3.5 sm:h-4.5 md:h-[19px] max-w-[95px] sm:max-w-[110px] md:max-w-[120px]",
-    },
-    {
       name: "Impinj",
       logo: "/images/brands/impinj.webp",
       className: "h-4.5 sm:h-5.5 md:h-[23px] max-w-[65px] sm:max-w-[75px] md:max-w-[85px]",
@@ -50,7 +45,7 @@ export default function IntegrationSection() {
       {/* Section Header */}
       <div className="w-full max-w-[100rem] mx-auto px-4 text-center mb-3 sm:mb-4">
         <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-[#0d0f11] tracking-tight">
-          Authorized & Multi-Brand Industrial Partner
+          Brands We Supply
         </h2>
       </div>
 
